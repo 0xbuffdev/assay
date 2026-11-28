@@ -9,6 +9,7 @@
   "engines": {
     "node": ">=24"
   },
+  "homepage": "https://docs.0xbuff.com/docs/assay",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/0xbuffdev/assay.git"
