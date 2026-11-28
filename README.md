@@ -1,22 +1,22 @@
 # Assay
 
-Assay compares technical evidence against explicit, versioned criteria and returns reproducible findings. Use it in assessment systems, engineering exercises and other tools that need to distinguish a correct result from an incorrect or unresolved one.
+Assay compares technical evidence against explicit, versioned criteria and returns reproducible findings. Use it to check results in assessment systems, engineering exercises and other tools.
 
 The host supplies the evidence and authorizes the criteria. Assay does not execute submitted programs, authenticate observations, assign grades or issue credentials. The library runs offline and has no runtime dependencies.
 
 ## Installation
 
-Requires Node.js 24 or later and ESM. Install version 0.0.1 from npm:
+Requires Node.js 24 or later and ESM.
 
 ```sh
-npm install @0xbuff/assay@0.0.1
+npm install @0xbuff/assay
 ```
 
-For an unreleased revision, [build from source](#development).
+Pin the version you tested when reproducibility matters.
 
 ## Quick start
 
-This example checks a measurement against an inclusive range. The caller supplies the measurement independently; no runner or service is needed.
+This example checks a measurement supplied by the caller against an inclusive range.
 
 ```ts
 import {
@@ -80,7 +80,7 @@ if (!view.ok) throw new Error("Projection rejected");
 console.log(view.value.outcome); // pass
 ```
 
-A missing measurement is inconclusive. An out-of-range measurement fails; a mismatched unit makes the evidence invalid.
+A missing measurement is inconclusive. An out-of-range measurement fails. A mismatched unit makes the evidence invalid.
 
 ## Features
 
@@ -138,7 +138,7 @@ pnpm check
 
 Use Node.js 24+ and pnpm 11.2.2. The full check builds the package and verifies it with an isolated offline ESM and TypeScript consumer.
 
-Read the [development guide](https://github.com/0xbuffdev/assay/blob/main/docs/development.md), [contribution guidelines](https://github.com/0xbuffdev/assay/blob/main/CONTRIBUTING.md) and [security policy](https://github.com/0xbuffdev/assay/blob/main/SECURITY.md). Release preparation follows the [release policy](https://github.com/0xbuffdev/assay/blob/main/docs/releasing.md).
+Read the [development guide](https://github.com/0xbuffdev/assay/blob/main/docs/development.md), [contribution guidelines](https://github.com/0xbuffdev/assay/blob/main/CONTRIBUTING.md) and [security policy](https://github.com/0xbuffdev/assay/blob/main/SECURITY.md). For releases, see the [release policy](https://github.com/0xbuffdev/assay/blob/main/docs/releasing.md).
 
 ## License
 
