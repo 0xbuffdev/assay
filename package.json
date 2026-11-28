@@ -25,6 +25,8 @@
   },
   "scripts": {
     "check:foundation": "node scripts/check-foundation.mjs",
+    "check:presence": "node scripts/test-foundation-presence.mjs",
+    "check:release-preflight": "bash tests/release-preflight.sh",
     "typecheck": "tsc --noEmit",
     "generate:version": "node scripts/version-metadata.mjs --write",
     "build": "node scripts/version-metadata.mjs && tsdown && node scripts/verify-dist.mjs",
@@ -35,7 +37,7 @@
     "format:check": "biome format .",
     "lint": "biome lint .",
     "check:style": "biome check .",
-    "check": "pnpm check:foundation && pnpm typecheck && pnpm check:style && pnpm test && pnpm build && pnpm verify:package",
+    "check": "pnpm check:foundation && pnpm check:presence && pnpm typecheck && pnpm check:style && pnpm test && pnpm build && pnpm verify:package",
     "verify:package": "node scripts/verify-package.mjs"
   },
   "files": [
