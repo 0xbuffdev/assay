@@ -29,6 +29,7 @@ assert.ok(
 assert.equal(pkg.engines.node, ">=24");
 assert.equal(pkg.scripts["verify:package"], "node scripts/verify-package.mjs");
 assert.match(pkg.scripts.check, /verify:package/, "Pack must be included in full quality checks");
+assert.match(pkg.scripts.check, /check:presence/, "Omission probes must run in full quality checks");
 assert.equal(ts.compilerOptions.moduleResolution, "bundler");
 assert.equal(ts.compilerOptions.module, "ESNext");
 assert.equal(Object.keys(pkg.dependencies ?? {}).length, 0, "Pure core must have no runtime deps");
@@ -131,6 +132,7 @@ for (const file of [
   "tests/consumer/consumer.ts.txt",
   "scripts/test-foundation-presence.mjs",
   "scripts/release-preflight.sh",
+  "scripts/stage-release.sh",
   "tests/release-preflight.sh",
   ".github/workflows/release.yml",
   ".github/workflows/ci.yml",
