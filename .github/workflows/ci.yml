@@ -41,6 +41,11 @@ jobs:
         run: git diff --exit-code -- pnpm-lock.yaml
       - name: Validate repository foundation
         run: pnpm check:foundation
+      - name: Prove required suite and consumer fixture omission fails
+        run: node scripts/test-foundation-presence.mjs
+      - name: Test release preflight without registry access
+        if: matrix.os == 'ubuntu-latest'
+        run: bash tests/release-preflight.sh
       - name: Typecheck
         run: pnpm typecheck
       - name: Check Biome formatting and lint
