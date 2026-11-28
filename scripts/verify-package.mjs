@@ -392,6 +392,20 @@ try {
     );
   }
   assert.equal(command(process.execPath, ["out/quick-start.js"], nativeDir).trim(), "pass");
+  await writeFile(
+    path.join(nativeDir, "native-boundary.mjs"),
+    [
+      "import assert from \"node:assert/strict\";",
+      "import { realpath } from \"node:fs/promises\";",
+      "import { fileURLToPath } from \"node:url\";",
+      "const resolved = import.meta.resolve(\"@0xbuff/assay\");",
+      "assert.equal(await realpath(fileURLToPath(resolved)),",
+      "  await realpath(\"node_modules/@0xbuff/assay/dist/index.js\"));",
+      "await assert.rejects(import(\"@0xbuff/assay/dist/index.js\"),",
+      "  { code: \"ERR_PACKAGE_PATH_NOT_EXPORTED\" });",
+    ].join("\n"),
+  );
+  command(process.execPath, ["native-boundary.mjs"], nativeDir);
   console.log("Installed NodeNext declarations and emitted ESM verified");
   const archiveBytes = await readFile(archive);
   const archiveMetadata = {
