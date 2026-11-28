@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Synthetic candidate only. Run with Bash, jq and GNU tar/coreutils on Ubuntu.
 set -euo pipefail
+if [[ "$(uname -s)" != Linux ]]; then
+  echo "Release preflight regression requires Ubuntu/Linux with GNU utilities" >&2
+  exit 1
+fi
 root="$(cd "$(dirname "$0")/.." && pwd)"
 preflight="$root/scripts/release-preflight.sh"
 workspace="$(mktemp -d)"
