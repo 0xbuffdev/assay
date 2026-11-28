@@ -17,6 +17,7 @@ Run:
 corepack enable
 pnpm install --frozen-lockfile
 pnpm check:foundation
+pnpm check:presence
 pnpm typecheck
 pnpm format:check
 pnpm lint
@@ -26,7 +27,7 @@ pnpm verify:package
 # See docs/integrity.md for authored definition digest vectors and guarded APIs
 ```
 
-To apply formatting run `pnpm format`. `pnpm check` runs the foundation, type, style, test, build and offline package checks. CI executes equivalent read-only checks; no workflow publishes a package.
+To apply formatting run `pnpm format`. `pnpm check` runs the foundation, omission probes, type, style, test, build and offline package checks. Quality CI runs these checks on Ubuntu and Windows, plus the release-preflight regression on Ubuntu. No quality workflow publishes a package.
 
 ## Import convention
 
@@ -46,7 +47,7 @@ Use the [source organization](architecture.md#source-organization) to locate the
 
 ## Scope of the current checks
 
-Tests cover contract validation, comparator boundaries, deterministic replay, required/advisory precedence, evidence coverage, provenance, truncation, malformed inputs and protected-data disclosure. The distribution verifier checks executable ESM and declarations. The offline package verifier checks the exact archive, Apache-2.0 notice, dependencies, hostile inputs and installed ESM/TypeScript consumer. Both Ubuntu and Windows run these checks. The verifier invokes npm's JavaScript CLI through the active Node executable to avoid platform-specific shell shims.
+Tests cover contract validation, comparator boundaries, deterministic replay, required/advisory precedence, evidence coverage, provenance, truncation, malformed inputs and protected-data disclosure. The distribution verifier checks executable ESM and declarations. The offline package verifier checks the exact archive, Apache-2.0 notice, dependencies, hostile inputs and installed ESM/TypeScript consumers. The TypeScript gate covers both Bundler and NodeNext resolution with no ambient types; the NodeNext consumer also executes the emitted README example and rejects internal package subpaths. Both Ubuntu and Windows run these checks. The verifier invokes npm's JavaScript CLI through the active Node executable to avoid platform-specific shell shims.
 
 Assay is Apache-2.0 licensed. See the [release policy](releasing.md) for publication requirements.
 
@@ -263,3 +264,30 @@ The verifier requires success markers for both sets of runtime scenarios and sca
 actual source SHA and CI output, including the isolated TypeScript marker.
 The examples do not prove real reviewer authority, actual citation validity,
 execution isolation or academic credit. Release approval is a separate decision.
+
+## Release verification regression checks
+
+Quality CI checks that removing any mandatory conformance, adversarial, resource
+or packed-consumer fixture causes the foundation gate to fail. The omission probes run against a temporary copy of the source and fixtures,
+leaving the working tree untouched. They are included in `pnpm check`:
+
+```sh
+pnpm check:presence
+```
+
+The Ubuntu job also tests the release preflight and complete staging control
+path using synthetic approval records, quality-run metadata, archives and fake
+GitHub/npm commands. For complete release verification, run this separately
+from `pnpm check` on Ubuntu with Bash, jq and GNU tar/coreutils. Windows and
+macOS are not supported for this regression; record it as not run locally on
+those platforms and obtain Ubuntu CI evidence. No registry access, credentials
+or protected environment is needed:
+
+```sh
+pnpm check:release-preflight
+```
+
+The standalone NodeNext check installs the same verified archive in a separate
+ESM consumer, checks the installed declarations with strict typechecking,
+executes the compiled quick start and rejects non-exported subpaths. These
+checks do not authorize a release.

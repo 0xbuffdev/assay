@@ -864,6 +864,60 @@ describe("AY-I19 cooperative cancellation", () => {
     await Promise.resolve();
   });
 
+  it("isolates overlapping collections, cancellation, and independent evaluation", async () => {
+    const firstDefinition = definition();
+    const secondDefinition = sealDefinition({
+      ...firstDefinition,
+      assessmentId: "overlapping-second",
+    });
+    const firstEvidence = evidence(firstDefinition);
+    const secondEvidence = evidence(secondDefinition);
+    const firstSnapshot = JSON.stringify(firstEvidence);
+    const secondSnapshot = JSON.stringify(secondEvidence);
+    const controller = new AbortController();
+    let finishFirst!: (value: unknown) => void;
+    let finishSecond!: (value: unknown) => void;
+    const firstPending = new Promise<unknown>((resolve) => {
+      finishFirst = resolve;
+    });
+    const secondPending = new Promise<unknown>((resolve) => {
+      finishSecond = resolve;
+    });
+    const observe = vi.fn((request: ObservationPortRequest) => {
+      if (request.definition.assessmentId === firstDefinition.assessmentId) {
+        return firstPending;
+      }
+      expect(request.definition).toEqual(referenceOf(secondDefinition));
+      return secondPending;
+    });
+    const port = { observe };
+    const first = collectObservations(firstDefinition, firstEvidence, port, {
+      signal: controller.signal,
+    });
+    const second = collectObservations(secondDefinition, secondEvidence, port);
+    expect(observe).toHaveBeenCalledTimes(2);
+
+    const before = evaluate(secondDefinition, secondEvidence);
+    expect(before.outcome).toBe("inconclusive");
+    controller.abort();
+    expect(await first).toEqual(cancelled);
+    finishSecond(report({ definition: referenceOf(secondDefinition) }));
+    const collected = successful(await second);
+    expect(collected.receipt?.definition).toEqual(referenceOf(secondDefinition));
+    const result = evaluate(secondDefinition, collected.evidence);
+    expect(result.outcome).toBe("pass");
+    expect(evaluate(firstDefinition, collected.evidence).outcome).toBe("invalid_evidence");
+
+    finishFirst(report());
+    await firstPending;
+    expect(await first).toEqual(cancelled);
+    expect(await second).toEqual(collected);
+    expect(evaluate(secondDefinition, collected.evidence)).toEqual(result);
+    expect(evaluate(secondDefinition, secondEvidence)).toEqual(before);
+    expect(JSON.stringify(firstEvidence)).toBe(firstSnapshot);
+    expect(JSON.stringify(secondEvidence)).toBe(secondSnapshot);
+  });
+
   it("reports synchronous exceptions and removes listeners on success", async () => {
     const controller = new AbortController();
     const remove = vi.spyOn(AbortSignal.prototype, "removeEventListener");
