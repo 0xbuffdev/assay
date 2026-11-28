@@ -327,10 +327,9 @@ try {
     nativeDir,
   );
   const nativeModules = path.join(nativeDir, "node_modules");
-  assert.deepEqual(
-    (await readdir(nativeModules)).filter((name) => !name.startsWith(".")).sort(),
-    ["@0xbuff"],
-  );
+  assert.deepEqual((await readdir(nativeModules)).filter((name) => !name.startsWith(".")).sort(), [
+    "@0xbuff",
+  ]);
   assert.deepEqual(await readdir(path.join(nativeModules, "@0xbuff")), ["assay"]);
   const nativeDeclaration = path.join(nativeModules, "@0xbuff", "assay", "dist", "index.d.ts");
   assert.equal(
@@ -395,14 +394,14 @@ try {
   await writeFile(
     path.join(nativeDir, "native-boundary.mjs"),
     [
-      "import assert from \"node:assert/strict\";",
-      "import { realpath } from \"node:fs/promises\";",
-      "import { fileURLToPath } from \"node:url\";",
-      "const resolved = import.meta.resolve(\"@0xbuff/assay\");",
+      'import assert from "node:assert/strict";',
+      'import { realpath } from "node:fs/promises";',
+      'import { fileURLToPath } from "node:url";',
+      'const resolved = import.meta.resolve("@0xbuff/assay");',
       "assert.equal(await realpath(fileURLToPath(resolved)),",
-      "  await realpath(\"node_modules/@0xbuff/assay/dist/index.js\"));",
-      "await assert.rejects(import(\"@0xbuff/assay/dist/index.js\"),",
-      "  { code: \"ERR_PACKAGE_PATH_NOT_EXPORTED\" });",
+      '  await realpath("node_modules/@0xbuff/assay/dist/index.js"));',
+      'await assert.rejects(import("@0xbuff/assay/dist/index.js"),',
+      '  { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });',
     ].join("\n"),
   );
   command(process.execPath, ["native-boundary.mjs"], nativeDir);
