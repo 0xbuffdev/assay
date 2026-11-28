@@ -48,14 +48,14 @@ try {
   // Only the installed authoring toolchain is shared; the guard reads copied sources.
   await symlink(path.join(root, "node_modules"), path.join(workspace, "node_modules"), "junction");
 
-  function foundation() {
+  const foundation = () => {
     const result = spawnSync(process.execPath, ["scripts/check-foundation.mjs"], {
       cwd: workspace,
       encoding: "utf8",
     });
     assert.ifError(result.error);
     return result;
-  }
+  };
 
   const baseline = foundation();
   assert.equal(baseline.status, 0, baseline.stderr);
