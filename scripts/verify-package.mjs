@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -302,6 +302,97 @@ try {
   // module/type resolution starts in the isolated consumer directory.
   command(process.execPath, [compiler, "--project", "tsconfig.json"], consumerDir);
   console.log("AY-I28 installed expanded TypeScript contracts verified");
+  // Native Node ESM resolution is a separate consumer of the same archive.
+  // Do not execute the negative type fixture: only the emitted quick start.
+  const nativeDir = path.join(workspace, "native-consumer");
+  await mkdir(nativeDir);
+  await writeFile(
+    path.join(nativeDir, "package.json"),
+    `${JSON.stringify(consumerManifest, null, 2)}\n`,
+  );
+  command(
+    process.execPath,
+    [
+      npmEntry,
+      "install",
+      "--offline",
+      "--ignore-scripts",
+      "--no-audit",
+      "--no-fund",
+      "--no-package-lock",
+      "--no-save",
+      "--omit=dev",
+      archive,
+    ],
+    nativeDir,
+  );
+  const nativeModules = path.join(nativeDir, "node_modules");
+  assert.deepEqual(
+    (await readdir(nativeModules)).filter((name) => !name.startsWith(".")).sort(),
+    ["@0xbuff"],
+  );
+  assert.deepEqual(await readdir(path.join(nativeModules, "@0xbuff")), ["assay"]);
+  const nativeDeclaration = path.join(nativeModules, "@0xbuff", "assay", "dist", "index.d.ts");
+  assert.equal(
+    await readFile(nativeDeclaration, "utf8"),
+    await readFile(path.join(installed, "dist/index.d.ts"), "utf8"),
+  );
+  await writeFile(
+    path.join(nativeDir, "consumer.ts"),
+    await readFile(path.join(fixtureDir, "consumer.ts.txt"), "utf8"),
+  );
+  await writeFile(
+    path.join(nativeDir, "quick-start.ts"),
+    `declare const console: { log(value: unknown): void };\n${quickStart}`,
+  );
+  await writeFile(
+    path.join(nativeDir, "tsconfig.json"),
+    `${JSON.stringify(
+      {
+        compilerOptions: {
+          target: "ES2022",
+          module: "NodeNext",
+          moduleResolution: "NodeNext",
+          strict: true,
+          noEmitOnError: true,
+          skipLibCheck: false,
+          types: [],
+          lib: ["ES2022"],
+          outDir: "out",
+        },
+        include: ["consumer.ts", "quick-start.ts"],
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  const listed = command(
+    process.execPath,
+    [compiler, "--project", "tsconfig.json", "--listFiles"],
+    nativeDir,
+  );
+  const resolvedFiles = await Promise.all(
+    listed
+      .trim()
+      .split(/\r?\n/)
+      .map((file) => realpath(file)),
+  );
+  const expectedDeclaration = await realpath(nativeDeclaration);
+  const libRoot = await realpath(path.join(root, "node_modules", "typescript", "lib"));
+  const fixturePaths = await Promise.all(
+    ["consumer.ts", "quick-start.ts"].map((file) => realpath(path.join(nativeDir, file))),
+  );
+  assert.ok(resolvedFiles.includes(expectedDeclaration), "Resolve the installed declaration");
+  for (const file of resolvedFiles) {
+    assert.ok(
+      file === expectedDeclaration ||
+        fixturePaths.includes(file) ||
+        (path.dirname(file) === libRoot && /^lib\..*\.d\.ts$/.test(path.basename(file))),
+      "Native consumer must not resolve repository sources or ambient types",
+    );
+  }
+  assert.equal(command(process.execPath, ["out/quick-start.js"], nativeDir).trim(), "pass");
+  console.log("Installed NodeNext declarations and emitted ESM verified");
   const archiveBytes = await readFile(archive);
   const archiveMetadata = {
     name: item.name,
