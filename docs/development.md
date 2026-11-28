@@ -46,7 +46,7 @@ Use the [source organization](architecture.md#source-organization) to locate the
 
 ## Scope of the current checks
 
-Tests cover contract validation, comparator boundaries, deterministic replay, required/advisory precedence, evidence coverage, provenance, truncation, malformed inputs and protected-data disclosure. The distribution verifier checks executable ESM and declarations. The offline package verifier checks the exact archive, Apache-2.0 notice, dependencies, hostile inputs and installed ESM/TypeScript consumer. Both Ubuntu and Windows run these checks. The verifier invokes npm's JavaScript CLI through the active Node executable to avoid platform-specific shell shims.
+Tests cover contract validation, comparator boundaries, deterministic replay, required/advisory precedence, evidence coverage, provenance, truncation, malformed inputs and protected-data disclosure. The distribution verifier checks executable ESM and declarations. The offline package verifier checks the exact archive, Apache-2.0 notice, dependencies, hostile inputs and installed ESM/TypeScript consumers. The TypeScript gate covers both Bundler and NodeNext resolution with no ambient types; the NodeNext consumer also executes the emitted README example and rejects internal package subpaths. Both Ubuntu and Windows run these checks. The verifier invokes npm's JavaScript CLI through the active Node executable to avoid platform-specific shell shims.
 
 Assay is Apache-2.0 licensed. See the [release policy](releasing.md) for publication requirements.
 
@@ -263,3 +263,27 @@ The verifier requires success markers for both sets of runtime scenarios and sca
 actual source SHA and CI output, including the isolated TypeScript marker.
 The examples do not prove real reviewer authority, actual citation validity,
 execution isolation or academic credit. Release approval is a separate decision.
+
+## Release verification regression checks
+
+Quality CI checks that removing any mandatory conformance, adversarial, resource
+or packed-consumer fixture causes the foundation gate to fail. The omission
+probes temporarily rename files and restore them before the remaining checks;
+run them only in a disposable checkout:
+
+```sh
+node scripts/test-foundation-presence.mjs
+```
+
+The Ubuntu job also runs the read-only release preflight against synthetic
+approval records, quality-run metadata and archives. It requires Bash, jq and
+GNU tar/coreutils, but no registry access, credentials or protected environment:
+
+```sh
+bash tests/release-preflight.sh
+```
+
+The standalone NodeNext check installs the same verified archive in a separate
+ESM consumer, checks the installed declarations with strict typechecking,
+executes the compiled quick start and rejects non-exported subpaths. These
+checks do not authorize a release.
