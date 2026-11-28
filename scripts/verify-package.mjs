@@ -75,6 +75,7 @@ try {
 
   const manifest = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
   assert.equal(manifest.name, "@0xbuff/assay");
+  assert.equal(manifest.homepage, "https://docs.0xbuff.com/docs/assay");
   assert.equal(manifest.version, "0.0.1", "Verify the approved first release candidate");
   assert.equal(manifest.private, false, "Approved publishable package metadata");
   assert.deepEqual(manifest.publishConfig, {
@@ -206,6 +207,7 @@ try {
     await readFile(path.join(installed, "package.json"), "utf8"),
   );
   assert.equal(installedManifest.name, "@0xbuff/assay");
+  assert.equal(installedManifest.homepage, manifest.homepage);
   assert.equal(installedManifest.version, manifest.version);
   assert.equal(installedManifest.type, manifest.type);
   assert.deepEqual(installedManifest.engines, manifest.engines);
