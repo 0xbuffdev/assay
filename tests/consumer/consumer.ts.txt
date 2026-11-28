@@ -602,3 +602,6 @@ if (expandedReference.ok) {
   void badGroup;
   void oldPolicy;
 }
+
+// @ts-expect-error the export map does not expose the installed dist subpath
+export type InternalEntry = typeof import("@0xbuff/assay/dist/index.js");
