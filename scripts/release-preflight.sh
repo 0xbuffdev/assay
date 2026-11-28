@@ -23,6 +23,9 @@ archive_files() {
 
 approval
 case "$1" in
+  approval)
+    [[ "$#" == 1 ]] || fail arguments
+    ;;
   run)
     [[ "$#" == 3 ]] || fail arguments
     [[ "$2" == "$GITHUB_SHA" ]] || fail stale-main
