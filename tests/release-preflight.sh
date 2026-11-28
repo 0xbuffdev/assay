@@ -129,3 +129,111 @@ pack
 [[ "$(bash "$preflight" run "$GITHUB_SHA" run-good.json)" == 2 ]]
 bash "$preflight" archive artifact 2 "$artifact_name"
 printf '%s\n' 'Release preflight positive and negative matrix passed'
+
+# Exercise the exact staging entry point with an isolated environment and fake
+# GitHub/npm commands. Only the stubs can see these synthetic candidate files.
+mkdir "$workspace/bin" "$workspace/runner"
+cat > "$workspace/bin/gh" <<'STUB'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$*" == "api repos/0xbuffdev/assay/git/ref/heads/main --jq .object.sha" ]]; then
+  if grep -qx main "$TRACE"; then
+    echo final-main >> "$TRACE"
+    if [[ "$CASE" == stale-final ]]; then
+      echo 1111111111111111111111111111111111111111
+      exit 0
+    fi
+    if [[ "$CASE" == changed-final ]]; then
+      printf 'changed after validation\n' >> "$(cat "$TRACE.archive")/assay.tgz"
+    fi
+  else
+    echo main >> "$TRACE"
+    if [[ "$CASE" == stale-initial ]]; then
+      echo 1111111111111111111111111111111111111111
+      exit 0
+    fi
+  fi
+  echo "$GITHUB_SHA"
+elif [[ "$*" == "api repos/0xbuffdev/assay/actions/runs/42" ]]; then
+  echo run >> "$TRACE"
+  if [[ "$CASE" == rejected-run ]]; then
+    jq '.conclusion="failure"' "$FIXTURE/run-good.json"
+  else
+    cat "$FIXTURE/run-good.json"
+  fi
+elif [[ "$#" == 9 && "$1 $2 $3 $4 $5 $6 $7 $8" == \
+  "run download 42 --repo 0xbuffdev/assay --name assay-verified-$GITHUB_SHA-2 --dir" ]]; then
+  echo download >> "$TRACE"
+  [[ "$CASE" != failed-download ]] || exit 7
+  [[ "$9" == "$RUNNER_TEMP"/assay-release.*/artifact ]]
+  mkdir "$9"
+  cp "$FIXTURE/artifact/assay.tgz" "$FIXTURE/artifact/manifest.json" "$9/"
+  printf '%s\n' "$9" > "$TRACE.archive"
+  if [[ "$CASE" == rejected-archive ]]; then
+    jq '.bytes+=1' "$FIXTURE/artifact/manifest.json" > "$9/manifest.json"
+  fi
+else
+  echo unexpected-gh >> "$TRACE"
+  exit 99
+fi
+STUB
+cat > "$workspace/bin/npm" <<'STUB'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$#" == 1 && "$1" == --version ]]; then
+  echo npm-version >> "$TRACE"
+  echo synthetic-npm
+  exit 0
+fi
+# Record any attempt before checking its arguments.
+echo stage >> "$TRACE"
+[[ "$*" == "stage publish ./assay.tgz --access public --tag latest --ignore-scripts --registry https://registry.npmjs.org/" ]]
+[[ "$PWD" == "$(cat "$TRACE.archive")" ]]
+[[ "$(sha256sum ./assay.tgz | cut -d ' ' -f 1)" == "$APPROVED_DIGEST" ]]
+[[ -z "${NODE_AUTH_TOKEN+x}" && -z "${NPM_TOKEN+x}" ]]
+STUB
+cat > "$workspace/bin/node" <<'STUB'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$#" == 1 && "$1" == --version ]]
+echo synthetic-node
+STUB
+chmod +x "$workspace/bin/gh" "$workspace/bin/npm" "$workspace/bin/node"
+
+orchestrate() {
+  local scenario="$1" expected="$2" trace="$workspace/trace-$1" status=0
+  : > "$trace"
+  # Start with no inherited credentials (including OIDC). Restrict command
+  # lookup to the stub directory and standard Ubuntu system binaries.
+  env -i PATH="$workspace/bin:/usr/bin:/bin" \
+    GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REF="$GITHUB_REF" \
+    GITHUB_SHA="$GITHUB_SHA" RUN_ID="$RUN_ID" APPROVED_RUN_ID="$APPROVED_RUN_ID" \
+    APPROVED_SHA="$APPROVED_SHA" APPROVED_DIGEST="$APPROVED_DIGEST" \
+    RUNNER_TEMP="$workspace/runner" FIXTURE="$workspace" TRACE="$trace" CASE="$scenario" \
+    NODE_AUTH_TOKEN=synthetic NPM_TOKEN=synthetic \
+    bash "$root/scripts/stage-release.sh" > "$trace.output" 2>&1 || status=$?
+  if [[ "$scenario" == approved ]]; then
+    [[ "$status" == 0 ]] || { cat "$trace.output" >&2; exit 1; }
+  else
+    [[ "$status" != 0 ]] || { echo "Unexpected staging success: $scenario" >&2; exit 1; }
+    if grep -qx stage "$trace"; then
+      echo "Rejected candidate reached staging: $scenario" >&2
+      exit 1
+    fi
+  fi
+  [[ "$(cat "$trace")" == "$expected" ]] || {
+    printf 'Unexpected orchestration trace for %s:\n' "$scenario" >&2
+    cat "$trace" "$trace.output" >&2
+    exit 1
+  }
+  [[ -z "$(find "$workspace/runner" -mindepth 1 -maxdepth 1 -print -quit)" ]]
+}
+
+orchestrate approved $'main\nrun\ndownload\nnpm-version\nfinal-main\nstage'
+orchestrate stale-initial $'main\nrun'
+orchestrate rejected-run $'main\nrun'
+orchestrate failed-download $'main\nrun\ndownload'
+orchestrate rejected-archive $'main\nrun\ndownload'
+orchestrate stale-final $'main\nrun\ndownload\nnpm-version\nfinal-main'
+orchestrate changed-final $'main\nrun\ndownload\nnpm-version\nfinal-main'
+printf '%s\n' 'Protected staging orchestration passed with synthetic GitHub and npm stubs'
