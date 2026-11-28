@@ -17,6 +17,7 @@ Run:
 corepack enable
 pnpm install --frozen-lockfile
 pnpm check:foundation
+pnpm check:presence
 pnpm typecheck
 pnpm format:check
 pnpm lint
@@ -26,7 +27,7 @@ pnpm verify:package
 # See docs/integrity.md for authored definition digest vectors and guarded APIs
 ```
 
-To apply formatting run `pnpm format`. `pnpm check` runs the foundation, type, style, test, build and offline package checks. CI executes equivalent read-only checks; no workflow publishes a package.
+To apply formatting run `pnpm format`. `pnpm check` runs the foundation, omission probes, type, style, test, build and offline package checks. Quality CI runs these checks on Ubuntu and Windows, plus the release-preflight regression on Ubuntu. No quality workflow publishes a package.
 
 ## Import convention
 
@@ -267,20 +268,23 @@ execution isolation or academic credit. Release approval is a separate decision.
 ## Release verification regression checks
 
 Quality CI checks that removing any mandatory conformance, adversarial, resource
-or packed-consumer fixture causes the foundation gate to fail. The omission
-probes temporarily rename files and restore them before the remaining checks;
-run them only in a disposable checkout:
+or packed-consumer fixture causes the foundation gate to fail. The omission probes run against a temporary copy of the source and fixtures,
+leaving the working tree untouched. They are included in `pnpm check`:
 
 ```sh
-node scripts/test-foundation-presence.mjs
+pnpm check:presence
 ```
 
-The Ubuntu job also runs the read-only release preflight against synthetic
-approval records, quality-run metadata and archives. It requires Bash, jq and
-GNU tar/coreutils, but no registry access, credentials or protected environment:
+The Ubuntu job also tests the release preflight and complete staging control
+path using synthetic approval records, quality-run metadata, archives and fake
+GitHub/npm commands. For complete release verification, run this separately
+from `pnpm check` on Ubuntu with Bash, jq and GNU tar/coreutils. Windows and
+macOS are not supported for this regression; record it as not run locally on
+those platforms and obtain Ubuntu CI evidence. No registry access, credentials
+or protected environment is needed:
 
 ```sh
-bash tests/release-preflight.sh
+pnpm check:release-preflight
 ```
 
 The standalone NodeNext check installs the same verified archive in a separate
