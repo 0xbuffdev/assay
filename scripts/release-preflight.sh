@@ -50,7 +50,7 @@ case "$1" in
     [[ "$(find . -mindepth 1 -maxdepth 1 | wc -l)" -eq 2 ]] || fail artifact-files
     [[ "$(sha256sum assay.tgz | cut -d ' ' -f 1)" == "$APPROVED_DIGEST" ]] || fail archive-digest
     jq -e --arg digest "$APPROVED_DIGEST" --argjson size "$(wc -c < assay.tgz)" '
-      .name == "@0xbuff/assay" and .version == "0.0.1" and
+      .name == "@0xbuff/assay" and .version == "0.0.2" and
       .sha256 == $digest and .bytes == $size and
       ([.files[].path] | sort) == [
         "CHANGELOG.md", "COPYRIGHT.md", "LICENSE", "README.md",
@@ -63,12 +63,12 @@ case "$1" in
     # Require regular files only; no symlink, hardlink or directory entries.
     tar -tvzf assay.tgz | awk 'substr($0,1,1) != "-" { bad=1 } END { exit bad }' || fail archive-types
     tar -xOzf assay.tgz package/package.json | jq -e '
-      .name == "@0xbuff/assay" and .version == "0.0.1" and
+      .name == "@0xbuff/assay" and .version == "0.0.2" and
       .private == false and .publishConfig.access == "public" and
       .publishConfig.registry == "https://registry.npmjs.org/"
     ' >/dev/null || fail package-metadata
     notes="$(tar -xOzf assay.tgz package/CHANGELOG.md)"
-    heading="$(grep -E '^## \[0\.0\.1\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$' <<< "$notes")" || fail dated-notes
+    heading="$(grep -E '^## \[0\.0\.2\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$' <<< "$notes")" || fail dated-notes
     release_date="$(cut -d ' ' -f 4 <<< "$heading")"
     [[ "$release_date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || fail dated-notes
     [[ "$(date -u -d "$release_date" +%F)" == "$release_date" ]] || fail dated-notes
