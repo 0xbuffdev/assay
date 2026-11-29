@@ -76,7 +76,7 @@ try {
   const manifest = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
   assert.equal(manifest.name, "@0xbuff/assay");
   assert.equal(manifest.homepage, "https://docs.0xbuff.com/docs/assay");
-  assert.equal(manifest.version, "0.0.1", "Verify the approved first release candidate");
+  assert.equal(manifest.version, "0.0.2", "Verify the expected release candidate version");
   assert.equal(manifest.private, false, "Approved publishable package metadata");
   assert.deepEqual(manifest.publishConfig, {
     access: "public",

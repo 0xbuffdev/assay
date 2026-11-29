@@ -19,8 +19,8 @@ cd "$workspace"
 for file in CHANGELOG.md COPYRIGHT.md LICENSE README.md dist/index.d.ts dist/index.js dist/index.js.map package.json; do
   printf 'synthetic\n' > "package/$file"
 done
-printf '# Changelog\n\n## [0.0.1] - 2026-11-28\n' > package/CHANGELOG.md
-printf '%s\n' '{"name":"@0xbuff/assay","version":"0.0.1","private":false,"publishConfig":{"access":"public","registry":"https://registry.npmjs.org/"}}' > package/package.json
+printf '# Changelog\n\n## [0.0.2] - 2026-11-29\n' > package/CHANGELOG.md
+printf '%s\n' '{"name":"@0xbuff/assay","version":"0.0.2","private":false,"publishConfig":{"access":"public","registry":"https://registry.npmjs.org/"}}' > package/package.json
 cp package/package.json metadata-good.json
 cp package/CHANGELOG.md notes-good.md
 
@@ -38,7 +38,7 @@ pack() {
   export APPROVED_DIGEST
   APPROVED_DIGEST="$(sha256sum artifact/assay.tgz | cut -d ' ' -f 1)"
   jq -n --arg digest "$APPROVED_DIGEST" --argjson bytes "$(wc -c < artifact/assay.tgz)" '{
-    name:"@0xbuff/assay", version:"0.0.1", sha256:$digest, bytes:$bytes,
+    name:"@0xbuff/assay", version:"0.0.2", sha256:$digest, bytes:$bytes,
     files: (["CHANGELOG.md","COPYRIGHT.md","LICENSE","README.md","dist/index.d.ts",
       "dist/index.js","dist/index.js.map","package.json"] | map({path:.}))
   }' > artifact/manifest.json
@@ -84,7 +84,7 @@ reject archive-digest env APPROVED_DIGEST=11111111111111111111111111111111111111
 
 cp artifact/manifest.json manifest-good.json
 for mutation in \
-  '.bytes+=1' '.sha256="wrong"' '.name="other"' '.version="0.0.2"' \
+  '.bytes+=1' '.sha256="wrong"' '.name="other"' '.version="0.0.1"' \
   '.files|=.[1:]' '.files += [{path:"extra"}]'; do
   jq "$mutation" manifest-good.json > artifact/manifest.json
   reject archive-manifest bash "$preflight" archive artifact 2 "$artifact_name"
@@ -115,7 +115,7 @@ rm package/README.md
 printf 'synthetic\n' > package/README.md
 
 for mutation in \
-  '.name="other"' '.version="0.0.2"' '.private=true' \
+  '.name="other"' '.version="0.0.1"' '.private=true' \
   '.publishConfig.access="restricted"' '.publishConfig.registry="https://example.invalid/"'; do
   jq "$mutation" metadata-good.json > package/package.json
   pack
@@ -123,7 +123,7 @@ for mutation in \
 done
 cp metadata-good.json package/package.json
 
-for heading in '## [Unreleased]' '## [0.0.1] - 2026-02-30' '## [0.0.1] - 2026-11-99'; do
+for heading in '## [Unreleased]' '## [0.0.2] - 2026-02-30' '## [0.0.2] - 2026-11-99'; do
   printf '%s\n' "$heading" > package/CHANGELOG.md
   pack
   reject dated-notes bash "$preflight" archive artifact 2 "$artifact_name"

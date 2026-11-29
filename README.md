@@ -1,5 +1,7 @@
 # Assay
 
+[![CI](https://github.com/0xbuffdev/assay/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/0xbuffdev/assay/actions/workflows/ci.yml) [![npm version](https://img.shields.io/npm/v/%400xbuff%2Fassay)](https://www.npmjs.com/package/@0xbuff/assay) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/0xbuffdev/assay/blob/main/LICENSE) [![Node.js](https://img.shields.io/badge/node-%3E%3D24-blue)](https://github.com/0xbuffdev/assay/blob/main/package.json)
+
 Assay compares technical evidence against explicit, versioned criteria and returns reproducible findings. Use it to check results in assessment systems, engineering exercises and other tools.
 
 The host supplies the evidence and authorizes the criteria. Assay does not execute submitted programs, authenticate observations, assign grades or issue credentials. The library runs offline and has no runtime dependencies.

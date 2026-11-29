@@ -1,6 +1,6 @@
 {
   "name": "@0xbuff/assay",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Standalone deterministic technical evaluation of versioned criteria and bounded evidence",
   "private": false,
   "license": "Apache-2.0",
