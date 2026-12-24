@@ -12,6 +12,7 @@ import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseSinglePackResult } from "./pack-json.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // npm.cmd is a Windows batch shim. Node 24 deliberately rejects spawning it
@@ -75,7 +76,7 @@ try {
 
   const manifest = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
   assert.equal(manifest.name, "@0xbuff/assay");
-  assert.equal(manifest.homepage, "https://docs.0xbuff.com/docs/assay");
+  assert.equal(manifest.homepage, "https://0xbuff.com/docs/assay");
   assert.equal(manifest.version, "0.0.2", "Verify the expected release candidate version");
   assert.equal(manifest.private, false, "Approved publishable package metadata");
   assert.deepEqual(manifest.publishConfig, {
@@ -137,23 +138,12 @@ try {
     );
   }
 
-  const packed = JSON.parse(
-    command(
-      process.execPath,
-      [
-        npmEntry,
-        "pack",
-        "--ignore-scripts",
-        "--offline",
-        "--json",
-        "--pack-destination",
-        archiveDir,
-      ],
-      root,
-    ),
+  const packOutput = command(
+    process.execPath,
+    [npmEntry, "pack", "--ignore-scripts", "--offline", "--json", "--pack-destination", archiveDir],
+    root,
   );
-  assert.equal(packed.length, 1);
-  const item = packed[0];
+  const item = parseSinglePackResult(packOutput, manifest.name);
   assert.equal(item.name, manifest.name);
   assert.equal(item.version, manifest.version);
   assert.ok(/^[A-Za-z0-9._-]+\.tgz$/.test(item.filename), "Archive path must be a safe basename");
