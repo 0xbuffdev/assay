@@ -18,7 +18,7 @@ approval() {
 
 archive_files() {
   printf '%s\n' CHANGELOG.md COPYRIGHT.md LICENSE README.md \
-    dist/index.d.ts dist/index.js dist/index.js.map package.json
+    dist/index.d.ts dist/index.js dist/index.js.map package.json | LC_ALL=C sort
 }
 
 approval
@@ -49,13 +49,11 @@ case "$1" in
     [[ -f assay.tgz && ! -L assay.tgz && -f manifest.json && ! -L manifest.json ]] || fail artifact-files
     [[ "$(find . -mindepth 1 -maxdepth 1 | wc -l)" -eq 2 ]] || fail artifact-files
     [[ "$(sha256sum assay.tgz | cut -d ' ' -f 1)" == "$APPROVED_DIGEST" ]] || fail archive-digest
-    jq -e --arg digest "$APPROVED_DIGEST" --argjson size "$(wc -c < assay.tgz)" '
+    jq -e --arg digest "$APPROVED_DIGEST" --argjson size "$(wc -c < assay.tgz)" \
+      --argjson files "$(archive_files | jq -R . | jq -s -c .)" '
       .name == "@0xbuff/assay" and .version == "0.0.2" and
       .sha256 == $digest and .bytes == $size and
-      ([.files[].path] | sort) == [
-        "CHANGELOG.md", "COPYRIGHT.md", "LICENSE", "README.md",
-        "dist/index.d.ts", "dist/index.js", "dist/index.js.map", "package.json"
-      ]
+      ([.files[].path] | sort) == $files
     ' manifest.json >/dev/null || fail archive-manifest
     expected="$(archive_files | sed 's|^|package/|')"
     actual="$(tar -tzf assay.tgz | LC_ALL=C sort)"
